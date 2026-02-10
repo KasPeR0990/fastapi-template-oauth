@@ -1,0 +1,176 @@
+<!doctype html>
+<html>
+    <head>
+        <title>OAuth Test - Google Sign In</title>
+        <meta charset="utf-8" />
+        <script
+            src="https://accounts.google.com/gsi/client"
+            async
+            defer
+        ></script>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                max-width: 800px;
+                margin: 50px auto;
+                padding: 20px;
+            }
+            h1 {
+                color: #333;
+            }
+            .token-display {
+                background: #f5f5f5;
+                padding: 15px;
+                border-radius: 5px;
+                margin: 20px 0;
+                word-break: break-all;
+            }
+            textarea {
+                width: 100%;
+                min-height: 200px;
+                font-family: monospace;
+                font-size: 12px;
+                padding: 10px;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+            }
+            button {
+                background: #4285f4;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 16px;
+                margin: 10px 0;
+            }
+            button:hover {
+                background: #357ae8;
+            }
+            .response {
+                background: #e8f5e9;
+                padding: 15px;
+                border-radius: 5px;
+                margin: 20px 0;
+                white-space: pre-wrap;
+                font-family: monospace;
+            }
+            .error {
+                background: #ffebee;
+                color: #c62828;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>🔐 OAuth Test - Google Sign In</h1>
+        <p>1. Replace YOUR_GOOGLE_CLIENT_ID below with your actual Client ID</p>
+        <p>2. Click the Google Sign In button</p>
+        <p>3. The ID token will appear below</p>
+        <p>4. Click "Test Backend" to verify it works with your API</p>
+
+        <hr />
+
+        <div
+            id="g_id_onload"
+            data-client_id="460403232155-dl6kugr1pc05bs56vr5r1di1cnpvhr43.apps.googleusercontent.com"
+            data-callback="handleCredentialResponse"
+            data-auto_prompt="false"
+        ></div>
+
+        <div
+            class="g_id_signin"
+            data-type="standard"
+            data-size="large"
+            data-theme="outline"
+            data-text="sign_in_with"
+            data-shape="rectangular"
+            data-logo_alignment="left"
+        ></div>
+
+        <div id="result"></div>
+
+        <script>
+            function handleCredentialResponse(response) {
+                const idToken = response.credential;
+
+                const resultDiv = document.getElementById("result");
+                resultDiv.innerHTML = `
+                <h2>✅ ID Token Received!</h2>
+                <div class="token-display">
+                    <strong>ID Token:</strong><br>
+                    <textarea readonly>${idToken}</textarea>
+                </div>
+                <button onclick="copyToken('${idToken}')">📋 Copy Token</button>
+                <button onclick="testBackend('${idToken}')">🚀 Test Backend</button>
+                <button onclick="decodeToken('${idToken}')">🔍 Decode Token</button>
+            `;
+            }
+
+            function copyToken(token) {
+                navigator.clipboard.writeText(token);
+                alert("Token copied to clipboard!");
+            }
+
+            function decodeToken(token) {
+                try {
+                    const parts = token.split(".");
+                    const payload = JSON.parse(atob(parts[1]));
+
+                    const resultDiv = document.getElementById("result");
+                    resultDiv.innerHTML += `
+                    <h2>📄 Decoded Token:</h2>
+                    <div class="response">
+                        ${JSON.stringify(payload, null, 2)}
+                    </div>
+                `;
+                } catch (e) {
+                    alert("Error decoding token: " + e.message);
+                }
+            }
+
+            async function testBackend(token) {
+                const resultDiv = document.getElementById("result");
+                resultDiv.innerHTML += "<h2>⏳ Testing backend...</h2>";
+
+                try {
+                    const response = await fetch(
+                        "http://localhost:8000/api/v1/login/access-token",
+                        {
+                            method: "POST",
+                            headers: {
+                                Authorization: "Bearer " + token,
+                                "Content-Type": "application/json",
+                            },
+                        },
+                    );
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        resultDiv.innerHTML += `
+                        <h2>✅ Backend Test Success!</h2>
+                        <div class="response">
+                            ${JSON.stringify(data, null, 2)}
+                        </div>
+                    `;
+                    } else {
+                        resultDiv.innerHTML += `
+                        <h2>❌ Backend Test Failed</h2>
+                        <div class="response error">
+                            Status: ${response.status}
+                            ${JSON.stringify(data, null, 2)}
+                        </div>
+                    `;
+                    }
+                } catch (error) {
+                    resultDiv.innerHTML += `
+                    <h2>❌ Error</h2>
+                    <div class="response error">
+                        ${error.message}
+                    </div>
+                `;
+                }
+            }
+        </script>
+    </body>
+</html>

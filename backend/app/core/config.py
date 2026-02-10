@@ -115,5 +115,27 @@ class Settings(BaseSettings):
 
         return self
 
+    GOOGLE_CLIENT_ID: str = ""
+    MICROSOFT_CLIENT_ID: str = ""
+
+    @computed_field
+    @property
+    def OAUTH_PROVIDERS(self) -> dict:
+        return {
+            "https://accounts.google.com": {
+                "jwks_url": "https://www.googleapis.com/oauth2/v3/certs",
+                "audience": self.GOOGLE_CLIENT_ID,
+            },
+            "https://login.microsoftonline.com": {
+                "jwks_url": "https://login.microsoftonline.com/common/discovery/v2.0/keys",
+                "audience": self.MICROSOFT_CLIENT_ID,
+            }
+        }
+
+    def get_provider_by_issuer(self, issuer: str) -> dict | None:
+        for iss_prefix, config in self.OAUTH_PROVIDERS.items():
+            if issuer.startswith(iss_prefix):
+                return config
+        return None
 
 settings = Settings()  # type: ignore
