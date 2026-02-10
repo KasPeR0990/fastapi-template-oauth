@@ -29,7 +29,7 @@ def verify_oauth_token(token: str) -> dict | None:
     if not provider_config:
         return None
 
-    cache_key = str(int(datetime.now().timestamp() // 3600))
+    cache_key = str(int(datetime.now().timestamp() // 900))
     jwks = _fetch_jwks(provider_config["jwks_url"], cache_key)
     if not jwks:
         return None
